@@ -1,0 +1,155 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Router Scan Report - 192.168.1.1</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background:#0b1020; color:#d7e3ff; margin:0; padding:24px; }
+.container { max-width:900px; margin:0 auto; background:linear-gradient(180deg, rgba(10,14,30,0.9), rgba(6,8,18,0.95)); padding:24px; border-radius:12px; box-shadow: 0 10px 30px rgba(2,6,23,0.6); }
+h1 { margin-top:0; color:#7ee3ff; }
+h2 { color:#9fe7c8; }
+pre { background:#071029; color:#bfe6ff; padding:12px; border-radius:8px; overflow:auto; }
+.table { width:100%; border-collapse:collapse; margin:12px 0; }
+.table th, .table td { padding:8px 10px; border-bottom:1px solid rgba(255,255,255,0.04); text-align:left; }
+.bad { color:#ffb4a2; font-weight:700; }
+.good { color:#c6ffd7; font-weight:700; }
+.note { color:#ffd98a; }
+.small { font-size:0.9rem; color:#9fb0d6; }
+.btn { display:inline-block; background:#1f6feb; color:white; padding:8px 12px; border-radius:8px; text-decoration:none; margin-top:8px; }
+.section { margin-bottom:18px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Router Scan Report — 192.168.1.1</h1>
+<p class="small">Generated: 2025-09-22 — Based on your Nmap output and service detection. This report summarizes the services found, explains what each does, outlines security risks, and gives prioritized mitigations and commands you can run on your Arch host.</p>
+
+<div class="section">
+<h2>1) Quick Findings</h2>
+<table class="table">
+<thead><tr><th>Port</th><th>State</th><th>Service / Version</th></tr></thead>
+<tbody>
+<tr><td>21/tcp</td><td class="bad">open</td><td>GNU Inetutils FTPd 1.9.4</td></tr>
+<tr><td>22/tcp</td><td class="good">open</td><td>Dropbear sshd 2019.78</td></tr>
+<tr><td>23/tcp</td><td class="note">filtered</td><td>telnet (filtered)</td></tr>
+<tr><td>53/tcp</td><td class="good">open</td><td>dnsmasq 2.80</td></tr>
+<tr><td>80/tcp</td><td class="bad">open</td><td>Boa 0.93.15 (admin /admin/login.asp)</td></tr>
+<tr><td>443/tcp</td><td class="bad">open</td><td>Boa HTTPd 0.93.15 — expired cert, SSLv2 supported</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="section">
+<h2>2) What these services normally do</h2>
+<ul>
+<li><strong>FTP (21)</strong>: File transfer (control channel plaintext). Often used for uploading router backups, USB storage shares, or provider maintenance. Plaintext credentials — sniffable on LAN.</li>
+<li><strong>SSH (22) — Dropbear</strong>: Lightweight SSH server used by embedded devices for secure remote administration. Supports password and key auth.</li>
+<li><strong>Telnet (23)</strong>: Legacy remote shell; transmits credentials in cleartext. Should be disabled on modern devices.</li>
+<li><strong>DNS (53) — dnsmasq</strong>: Small DNS resolver + DHCP server used in routers for local hostname resolution and DHCP leases. If compromised, attacker can spoof DNS responses for clients.</li>
+<li><strong>HTTP (80) / HTTPS (443) — Boa</strong>: Embedded web server providing the router admin UI. Old/embedded stacks often lack modern TLS/cipher configuration and may use outdated self-signed certs.</li>
+</ul>
+</div>
+
+<div class="section">
+<h2>3) Security risks (prioritized) and mitigations</h2>
+<ol>
+<li><strong>FTP (High risk)</strong><br>
+&nbsp;&nbsp;<em>Risk:</em> Credentials transmitted in cleartext; potential anonymous uploads; can be used to place persistent files/backdoors or exfiltrate configs.<br>
+&nbsp;&nbsp;<em>Mitigation (immediate):</em> Disable FTP in router admin. If you must keep it, restrict to LAN-only, disable anonymous login, and use strong unique credentials.<br>
+</li>
+
+<li><strong>Expired cert + SSLv2 support on 443 (High risk)</strong><br>
+&nbsp;&nbsp;<em>Risk:</em> Weak/obsolete TLS allows downgrade attacks and broken crypto; expired certs indicate very old firmware.<br>
+&nbsp;&nbsp;<em>Mitigation:</em> Disable remote/ WAN admin, force LAN-only access. Update router firmware. If TLS options exist, disable SSLv2/SSLv3 and require TLS 1.2+.<br>
+</li>
+
+<li><strong>Old webserver (Boa) & admin UI exposed (High risk)</strong><br>
+&nbsp;&nbsp;<em>Risk:</em> Known vulnerabilities in old embedded web servers; default credentials common; admin UI can be brute-forced.<br>
+&nbsp;&nbsp;<em>Mitigation:</em> Update firmware, change default creds immediately, enable strong admin password, restrict admin access to specific LAN IPs if possible, and disable HTTP (80) if HTTPS is enforced and secure.<br>
+</li>
+
+<li><strong>dnsmasq (Medium risk)</strong><br>
+&nbsp;&nbsp;<em>Risk:</em> Vulnerabilities in dnsmasq can allow remote code execution or DNS cache poisoning if not patched.<br>
+&nbsp;&nbsp;<em>Mitigation:</em> Update firmware; ensure dnsmasq only serves LAN; disable unwanted DNS forwarding or dynamic DNS features; monitor router logs for anomalies.<br>
+</li>
+
+<li><strong>SSH (Medium risk)</strong><br>
+&nbsp;&nbsp;<em>Risk:</em> If password auth is enabled and weak creds used, attacker can gain shell access.<br>
+&nbsp;&nbsp;<em>Mitigation:</em> Use key-based authentication, disable password auth if supported, restrict SSH to LAN, and change default port if desired. Disable SSH if not needed.<br>
+</li>
+
+<li><strong>Telnet (Low/Medium risk if enabled)</strong><br>
+&nbsp;&nbsp;<em>Risk:</em> Plaintext credentials — don’t enable.<br>
+&nbsp;&nbsp;<em>Mitigation:</em> Ensure Telnet is disabled in the UI.<br>
+</li>
+
+<li><strong>Clock skew / NTP (Operational risk)</strong><br>
+&nbsp;&nbsp;<em>Risk:</em> Incorrect system time breaks TLS checks, logging, and certificate validity reporting.<br>
+&nbsp;&nbsp;<em>Mitigation:</em> Enable NTP/time sync in router settings immediately.<br>
+</li>
+</ol>
+</div>
+
+<div class="section">
+<h2>4) Practical commands & checks (run on your Arch host)</h2>
+<pre>
+# create dirs
+mkdir -p ~/scans ~/scaps
+
+# re-scan the router (save outputs)
+sudo nmap -sV -sC -p 21,22,23,53,80,443 192.168.1.1 -oA ~/scans/router_detailed
+
+# open the HTML report (if created locally)
+firefox ~/scans/router_detailed.html &amp;
+
+# capture packets while you load the admin page (replace iface)
+sudo tcpdump -i <iface> host 192.168.1.1 -w ~/scaps/router_capture.pcap
+
+# quick inspect cert with openssl (may fail with expired/old SSL)
+openssl s_client -connect 192.168.1.1:443 -showcerts &lt; /dev/null
+</pre>
+</div>
+
+<div class="section">
+<h2>5) How to harden (step-by-step)</h2>
+<ol>
+<li>Log into router admin: http://192.168.1.1 or https://192.168.1.1</li>
+<li>Backup configuration (Export config)</li>
+<li>Change admin username/password to a long unique passphrase</li>
+<li>Disable FTP and Telnet services</li>
+<li>Disable remote (WAN) admin / remote management</li>
+<li>Enable NTP/time sync</li>
+<li>Update firmware</li>
+<li>Disable UPnP unless absolutely required</li>
+<li>Set Wi‑Fi security to WPA2-AES or WPA3 and use a strong passphrase</li>
+<li>After changes, re-run the nmap scan and compare results</li>
+</ol>
+</div>
+
+<div class="section">
+<h2>6) Report files & how to submit</h2>
+<p class="small">I recommend attaching these files to any bug report or Nmap fingerprint submission:</p>
+<ul>
+<li>~/scans/router_detailed.nmap (normal output)</li>
+<li>~/scans/router_detailed.xml (XML output)</li>
+<li>~/scaps/router_capture.pcap (packet capture, optional)</li>
+<li>~/scans/router_detailed.html (this human-friendly report)</li>
+</ul>
+<p class="note">If you plan to submit to Nmap's service detection page, include the XML. Avoid sharing credentials or full packet captures publicly.</p>
+</div>
+
+<div class="section">
+<h2>7) Next steps I can do for you</h2>
+<ul>
+<li>Help craft the exact submission text for <a href="https://nmap.org/submit/" target="_blank">nmap.org/submit</a>.</li>
+<li>Analyze a packet capture (you can run tcpdump and upload the pcap file) and I will explain sensitive/non-sensitive findings.</li>
+<li>Step-by-step router UI guidance for common brands (TP-Link, Netgear, Xiaomi) — tell me brand/model or paste screenshots.</li>
+</ul>
+</div>
+
+<p class="small">Report generated automatically. If you want adjustments (more detail, company formatting, add screenshots), tell me and I’ll update the HTML.</p>
+</div>
+</body>
+</html>
